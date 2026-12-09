@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quote Generator — цитаты и шутки</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-icon"><svg width="26" height="26" viewBox="0 0 64 64"><path d="M11 44c0-12 5-20 16-24l3 5c-5 3-8 7-8 11h7v14H11zM35 44c0-12 5-20 16-24l3 5c-5 3-8 7-8 11h7v14H35z" fill="#1F4E3D"/></svg></div><span>Quote <span class="accent">Generator</span></span></div>
+  <p>Случайные цитаты и шутки из API</p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="tabs">
+      <button data-mode="quote" class="active">Цитаты</button>
+      <button data-mode="joke">Шутки</button>
+    </div>
+
+    <div class="box" id="box"></div>
+
+    <div class="actions">
+      <button class="primary" id="newBtn">Новая цитата</button>
+      <button class="secondary" id="copyBtn">Копировать</button>
+      <button class="secondary" id="favBtn">♥ В избранное</button>
+    </div>
+    <p class="status" id="status"></p>
+  </section>
+
+  <h2 class="section-title">Избранное</h2>
+  <ul class="favorites" id="favorites"></ul>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
