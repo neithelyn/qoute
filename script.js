@@ -1,4 +1,4 @@
- const QUOTE_API = "https://dummyjson.com/quotes/random";
+const QUOTE_API = "https://dummyjson.com/quotes/random";
 const JOKE_API = "https://official-joke-api.appspot.com/random_joke";
 const FAV_KEY = "quote-generator-favorites";
 
@@ -25,8 +25,8 @@ function escapeHtml(str) {
 }
 
 function setStatus(text, isError = false) {
-  $("status").textContent = text;
-  $("status").className = "status" + (isError ? " error" : "");
+  $("status").textContent = text; $("status").className = "status" + (isError ? " error" : "");
+  clearTimeout(setStatus.timer); if (text) setStatus.timer = setTimeout(() => { $("status").textContent = ""; }, 3000);
 }
 
 async function getQuote() {
@@ -53,6 +53,39 @@ async function getJoke() {
   }
 }
 
+const TIMEOUT_MS = 6000;
+const lastShown = { quote: "", joke: "" };
+
+const mainText = (forMode, item) => forMode === "quote" ? item.text : item.setup;
+
+function isValid(forMode, item) {
+  if (!item) return false;
+  return forMode === "quote" ? Boolean(item.text && item.author) : Boolean(item.setup && item.punchline);
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(null), ms))]);
+}
+
+function backupFor(forMode) {
+  const list = forMode === "quote"
+    ? BACKUP_QUOTES.map(q => ({ text: q.quote, author: q.author }))
+    : BACKUP_JOKES.map(j => ({ setup: j.setup, punchline: j.punchline }));
+  const others = list.filter(item => mainText(forMode, item) !== lastShown[forMode]);
+  return { ...random(others.length ? others : list), offline: true };
+}
+
+async function load(forMode) {
+  const get = forMode === "quote" ? getQuote : getJoke;
+  let result = await withTimeout(get(), TIMEOUT_MS);
+  if (isValid(forMode, result) && mainText(forMode, result) === lastShown[forMode]) {
+    result = await withTimeout(get(), TIMEOUT_MS);
+  }
+  if (!isValid(forMode, result)) return backupFor(forMode);
+  if (result.offline) return backupFor(forMode);
+  return result;
+}
+
 function showQuote(q) {
   $("box").innerHTML = `
     <div class="text">“${escapeHtml(q.text)}”</div>
@@ -73,26 +106,35 @@ function showJoke(j) {
 }
 
 function currentText() {
-  if (!current) return "";
+  if (!current) {
+    setStatus("Подождите, загрузка ещё идёт", true);
+    return "";
+  }
   return mode === "quote" ? `"${current.text}" — ${current.author}` : `${current.setup} — ${current.punchline}`;
 }
 
+let requestId = 0;
+
 async function generate() {
+  const id = ++requestId;
+  const forMode = mode;
+  current = null;
   $("newBtn").disabled = true;
   $("box").innerHTML = `<div class="text">Загрузка...</div>`;
   setStatus("");
-  if (mode === "quote") {
-    current = await getQuote();
-    showQuote(current);
-  } else {
-    current = await getJoke();
-    showJoke(current);
-  }
+  const result = await load(forMode);
+  if (id !== requestId) return;
+  current = result;
+  lastShown[forMode] = mainText(forMode, result);
+  forMode === "quote" ? showQuote(result) : showJoke(result);
   $("newBtn").disabled = false;
 }
 
 function getFavorites() {
-  try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch { return []; }
+  try {
+    const list = JSON.parse(localStorage.getItem(FAV_KEY));
+    return Array.isArray(list) ? list.filter(item => typeof item === "string") : [];
+  } catch { return []; }
 }
 
 function saveFavorites(list) {
@@ -123,13 +165,29 @@ $("favorites").addEventListener("click", e => {
   list.splice(Number(e.target.dataset.index), 1);
   saveFavorites(list);
   renderFavorites();
+  setStatus("Удалено из избранного");
 });
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  return new Promise((resolve, reject) => {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    ok ? resolve() : reject();
+  });
+}
 
 $("copyBtn").addEventListener("click", async () => {
   const text = currentText();
   if (!text) return;
   try {
-    await navigator.clipboard.writeText(text);
+    await copyText(text);
     setStatus("Скопировано");
   } catch {
     setStatus("Не удалось скопировать", true);
@@ -138,6 +196,7 @@ $("copyBtn").addEventListener("click", async () => {
 
 document.querySelectorAll(".tabs button").forEach(btn => {
   btn.addEventListener("click", () => {
+    if (btn.dataset.mode === mode) return;
     document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     mode = btn.dataset.mode;
