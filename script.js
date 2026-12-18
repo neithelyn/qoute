@@ -1,5 +1,5 @@
 const QUOTE_API = "https://dummyjson.com/quotes/random";
-const JOKE_API = "https://official-joke-api.appspot.com/random_joke";
+const JOKE_API = "https://v2.jokeapi.dev/joke/Programming?type=twopart&blacklistFlags=nsfw,religious,political,racist,sexist,explicit";
 const FAV_KEY = "quote-generator-favorites";
 
 const BACKUP_QUOTES = [
@@ -31,7 +31,7 @@ function setStatus(text, isError = false) {
 
 async function getQuote() {
   try {
-    const res = await fetch(QUOTE_API);
+    const res = await fetch(QUOTE_API, { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
     return { text: data.quote, author: data.author, offline: false };
@@ -43,10 +43,10 @@ async function getQuote() {
 
 async function getJoke() {
   try {
-    const res = await fetch(JOKE_API);
+    const res = await fetch(JOKE_API, { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    return { setup: data.setup, punchline: data.punchline, offline: false };
+    return { setup: data.setup, punchline: data.delivery, offline: false };
   } catch {
     const j = random(BACKUP_JOKES);
     return { setup: j.setup, punchline: j.punchline, offline: true };
