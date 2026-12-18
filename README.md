@@ -2,7 +2,7 @@
 
 Это мой проект — сайт, который показывает случайные цитаты и шутки. Всё берётся из API, поэтому каждый раз выходит что-то новое.
 
-Сайт: [ссылка на сайт]
+Сайт: https://neithelyn.github.io/qoute/
 
 Сделал: Жекшенов Нурэл, SCA-25B
 
@@ -16,9 +16,9 @@
 
 GET https://dummyjson.com/quotes/random
 
-Шутки беру из Official Joke API (https://github.com/15Dkatz/official_joke_api):
+Шутки беру из JokeAPI (https://jokeapi.dev), только программистские шутки:
 
-GET https://official-joke-api.appspot.com/random_joke
+GET https://v2.jokeapi.dev/joke/Programming?type=twopart
 
 Оба API бесплатные, ключ не нужен. Цитаты и шутки приходят на английском.
 
